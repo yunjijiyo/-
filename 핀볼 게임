@@ -1,0 +1,99 @@
+import turtle as t
+
+ground_y = -65
+ball_floor = ground_y + 12  # 공이 바닥에 닿았을 때 중심의 높이
+finish_x = 300
+ground_sections = [(-330, -150), (-94, 65), (135, 330)]
+
+
+def on_ground(x):
+    # 현재 x좌표 아래에 바닥이 있는지 확인합니다.
+    for left, right in ground_sections:
+        if left <= x <= right:
+            return True
+    return False
+
+
+def jump():
+    global vertical_speed
+    if playing and t.ycor() == ball_floor and on_ground(t.xcor()):
+        vertical_speed = 13  # 바닥에 있을 때만 위로 뛰어오릅니다.
+
+
+def draw_stage():
+    t.color("#237a57")
+    t.pensize(4)
+    for left, right in ground_sections:
+        t.goto(left, ground_y)
+        t.down()
+        t.goto(right, ground_y)
+        t.up()
+
+    t.goto(finish_x, ground_y)
+    t.down()
+    t.sety(ground_y + 30)
+    t.up()
+    t.goto(finish_x, ground_y + 35)
+    t.write("GOAL", align="center", font=("Arial", 11, "bold"))
+    t.goto(0, 125)
+    t.write("SPACE to jump    R to restart", align="center", font=("Arial", 14, "normal"))
+
+
+def restart():
+    global playing, vertical_speed
+    playing = True
+    vertical_speed = 0
+    t.clear()
+    draw_stage()
+    t.color("#e85145")
+    t.goto(-300, ball_floor)
+    t.update()
+
+
+def end_game(text):
+    global playing
+    playing = False
+    x, y = t.xcor(), t.ycor()
+    t.goto(0, 55)
+    t.write(text, align="center", font=("Arial", 18, "bold"))
+    t.goto(x, y)
+
+
+def move_ball():
+    global vertical_speed
+    if playing:
+        x = t.xcor() + 4  # 공은 오른쪽으로 자동 이동합니다.
+        y = t.ycor()
+        vertical_speed -= 0.8  # 중력이 공을 아래로 끌어당깁니다.
+        next_y = y + vertical_speed
+
+        # 위에서 내려와 바닥 높이에 닿으면 착지합니다.
+        if y >= ball_floor and next_y <= ball_floor and on_ground(x):
+            next_y = ball_floor
+            vertical_speed = 0
+
+        t.goto(x, next_y)
+        if next_y < -140:
+            end_game("Game Over!  Press R to restart")
+        elif x >= finish_x:
+            end_game("You Win!  Press R to restart")
+        t.update()
+
+    t.ontimer(move_ball, 30)
+
+
+# 게임 창과 공을 설정합니다.
+t.setup(720, 360)
+t.title("Ball Jump")
+t.bgcolor("#eef8ff")
+t.tracer(0)
+t.shape("circle")
+t.up()
+
+# 키보드를 연결하고 게임을 시작합니다.
+t.onkeypress(jump, "space")
+t.onkeypress(restart, "r")
+t.listen()
+restart()
+t.ontimer(move_ball, 30)
+t.mainloop()
