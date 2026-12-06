@@ -2,8 +2,14 @@ import turtle as t
 
 ground_y = -65
 ball_floor = ground_y + 12  # 공이 바닥에 닿았을 때 중심의 높이
-finish_x = 300
-ground_sections = [(-330, -150), (-94, 65), (135, 330)]
+start_x = -500
+finish_x = 505
+
+# 바닥 구간 사이의 구멍은 왼쪽부터 40, 55, 70, 85, 100입니다.
+ground_sections = [(-530, -365), (-325, -215), (-160, -50),
+                   (20, 130), (215, 325), (425, 530)]
+space_held = False
+release_pending = False
 
 
 def on_ground(x):
@@ -15,9 +21,29 @@ def on_ground(x):
 
 
 def jump():
-    global vertical_speed
+    global vertical_speed, space_held, release_pending
+    release_pending = False
+    if space_held:
+        return
+
+    space_held = True
     if playing and t.ycor() == ball_floor and on_ground(t.xcor()):
-        vertical_speed = 13  # 바닥에 있을 때만 위로 뛰어오릅니다.
+        vertical_speed = 15  # 바닥에 있을 때만 위로 뛰어오릅니다.
+
+
+def shorten_jump():
+    global vertical_speed, space_held, release_pending
+    if release_pending:
+        release_pending = False
+        space_held = False
+        vertical_speed = min(vertical_speed, 6)  # 일찍 떼면 상승 속도를 줄입니다.
+
+
+def release_jump():
+    global release_pending
+    release_pending = True
+    # 키를 누르고 있을 때 생기는 반복 입력과 실제로 키를 뗀 것을 구분합니다.
+    t.ontimer(shorten_jump, 15)
 
 
 def draw_stage():
@@ -36,7 +62,8 @@ def draw_stage():
     t.goto(finish_x, ground_y + 35)
     t.write("GOAL", align="center", font=("Arial", 11, "bold"))
     t.goto(0, 125)
-    t.write("SPACE to jump    R to restart", align="center", font=("Arial", 14, "normal"))
+    t.write("SPACE: Tap for a short jump, hold for a long jump    R: Restart",
+            align="center", font=("Arial", 14, "normal"))
 
 
 def restart():
@@ -46,7 +73,7 @@ def restart():
     t.clear()
     draw_stage()
     t.color("#e85145")
-    t.goto(-300, ball_floor)
+    t.goto(start_x, ball_floor)
     t.update()
 
 
@@ -83,7 +110,7 @@ def move_ball():
 
 
 # 게임 창과 공을 설정합니다.
-t.setup(720, 360)
+t.setup(1120, 360)
 t.title("Ball Jump")
 t.bgcolor("#eef8ff")
 t.tracer(0)
@@ -92,6 +119,7 @@ t.up()
 
 # 키보드를 연결하고 게임을 시작합니다.
 t.onkeypress(jump, "space")
+t.onkeyrelease(release_jump, "space")
 t.onkeypress(restart, "r")
 t.listen()
 restart()
